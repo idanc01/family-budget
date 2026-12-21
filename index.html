@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F2">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="התקציב שלנו">
+<title>התקציב שלנו</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F6F2;
+    --card: #FFFFFF;
+    --ink: #1C2620;
+    --muted: #5F6B64;
+    --faint: #8E9891;
+    --line: #E4E7E1;
+    --track: #ECEEE9;
+    --green: #2E8B57;
+    --green-soft: #E5F3EA;
+    --amber: #B7791F;
+    --amber-soft: #FBF0DC;
+    --red: #C0392B;
+    --red-soft: #FBE7E4;
+    --accent: #23553C;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    font-size: 16px; line-height: 1.4;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 12px 16px 40px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  /* מספרים תמיד משמאל לימין */
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* כותרת */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+  .top h1 { font-size: 20px; font-weight: 700; margin: 0; }
+  .refresh {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted);
+  }
+  .refresh svg { width: 18px; height: 18px; color: var(--accent); }
+  .refresh.busy svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(-360deg); } }
+
+  /* מתג שבוע/חודש */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: #E6E9E3; border-radius: 14px; padding: 4px; margin: 10px 0 8px; }
+  .seg button { min-height: 44px; border-radius: 11px; font-size: 17px; font-weight: 600; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  /* ניווט תקופה */
+  .period { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+  .period .lbl { text-align: center; flex: 1; }
+  .period .lbl b { display: block; font-size: 16px; }
+  .period .lbl span { font-size: 13px; color: var(--muted); }
+  .nav { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); }
+  .nav:disabled { color: #C9CEC8; }
+  .nav svg { width: 22px; height: 22px; }
+
+  /* כרטיס ראשי */
+  .hero { background: var(--card); border-radius: var(--radius); padding: 18px 18px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 6px 12px; border-radius: 999px; }
+  .pill i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .lv-green { color: var(--green); } .bg-green { background: var(--green-soft); }
+  .lv-amber { color: var(--amber); } .bg-amber { background: var(--amber-soft); }
+  .lv-red { color: var(--red); } .bg-red { background: var(--red-soft); }
+  .big { font-size: 40px; font-weight: 700; margin: 12px 0 0; letter-spacing: -.5px; }
+  .big-sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .bar { position: relative; height: 12px; background: var(--track); border-radius: 999px; margin: 16px 0 8px; overflow: visible; }
+  .bar .fill { position: absolute; inset-block: 0; right: 0; border-radius: 999px; max-width: 100%; }
+  .bar .pace { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); opacity: .55; border-radius: 2px; }
+  .fill.green { background: var(--green); } .fill.amber { background: #D9A23A; } .fill.red { background: var(--red); }
+  .bar-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .glance { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+  .glance b { color: var(--ink); font-weight: 600; }
+  .attn { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+  .chip-s { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+
+  /* מסננים */
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 10px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sortrow { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .sortbtn { min-height: 36px; padding: 0 6px; color: var(--accent); font-weight: 500; }
+
+  /* רשימת קטגוריות */
+  .list { background: var(--card); border-radius: var(--radius); overflow: hidden; }
+  .cat { border-bottom: 1px solid var(--line); }
+  .cat:last-child { border-bottom: 0; }
+  .cat-head { width: 100%; text-align: right; padding: 14px 16px 12px; min-height: 64px; display: block; }
+  .row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cname { font-weight: 600; font-size: 16px; }
+  .camt { font-size: 15px; }
+  .camt small { color: var(--faint); font-size: 13px; }
+  .cbar { position: relative; height: 6px; background: var(--track); border-radius: 999px; margin: 9px 0 6px; }
+  .cbar .fill { position: absolute; inset-block: 0; right: 0; border-radius: 999px; max-width: 100%; }
+  .cbar .pace { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .35; }
+  .row2 { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .txs { background: #FAFBF8; padding: 4px 16px 10px; display: none; }
+  .cat.open .txs { display: block; }
+  .tx { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .tx:last-child { border-bottom: 0; }
+  .tx .dt { color: var(--muted); }
+  .tx .ds { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx .meta { grid-column: 2 / 4; font-size: 12px; color: var(--faint); display: flex; gap: 8px; }
+  .tag { background: #EEF0EA; color: var(--muted); border-radius: 6px; padding: 0 6px; }
+  .credit { color: var(--green); }
+  .empty { color: var(--faint); font-size: 14px; padding: 10px 0; }
+
+  /* מצבים */
+  .state { background: var(--card); border-radius: var(--radius); padding: 28px 20px; text-align: center; margin-top: 16px; }
+  .state h2 { font-size: 18px; margin: 0 0 8px; }
+  .state p { color: var(--muted); margin: 0 0 16px; }
+  .btn { min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; }
+  .err { background: var(--red-soft); color: var(--red); border-radius: 14px; padding: 12px 14px; margin-top: 10px; font-size: 14px; }
+  input.key { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; font-size: 18px; margin-bottom: 12px; text-align: center; direction: ltr; }
+  .skeleton { height: 14px; background: var(--track); border-radius: 8px; margin: 10px auto; width: 70%; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  .foot { text-align: center; font-size: 12px; color: var(--faint); margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="state"><h2>טוען…</h2><div class="skeleton"></div><div class="skeleton" style="width:50%"></div></div>
+</div>
+
+<script src="core.js"></script>
+<script>
+'use strict';
+// כתובת ה-API (Apps Script)
+var API_URL = 'https://script.google.com/macros/s/AKfycbxSfwtJLF6wXcTeaKaUIO6SJqX3MkzbotlpKbQIUGfGf9oroUlKdwYZ26q3e3Lm7BYywg/exec';
+var LS_KEY = 'kb_key', LS_DATA = 'kb_data', LS_UI = 'kb_ui';
+
+var app = document.getElementById('app');
+
+// --- טיפול בשגיאות גלובלי: אף פעם לא מסך ריק ---
+function fatal(msg) {
+  app.innerHTML = '<div class="state"><h2>משהו השתבש</h2><p>' + esc(msg) + '</p>' +
+    '<button class="btn" onclick="location.reload()">לנסות שוב</button></div>';
+}
+window.onerror = function (m) { fatal('שגיאה בתצוגה: ' + m); };
+window.onunhandledrejection = function (e) { fatal('שגיאה: ' + (e.reason && e.reason.message || e.reason)); };
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var nf = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
+function money(n) { return '<span class="num">₪' + nf.format(Math.round(Math.abs(n))) + '</span>'; }
+function pctTxt(p) { return '<span class="num">' + Math.round(p) + '%</span>'; }
+function dm(s) { return '<span class="num">' + s.slice(8, 10) + '.' + s.slice(5, 7) + '</span>'; }
+
+var DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+var MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+// --- מצב ---
+var state = {
+  key: null,
+  data: null,
+  mode: 'week',
+  anchor: null,
+  group: 'הכל',
+  sort: 'urgency',
+  open: {},
+  busy: false,
+  error: ''
+};
+(function loadUi() {
+  try {
+    var ui = JSON.parse(lsGet(LS_UI) || '{}');
+    if (ui.mode === 'week' || ui.mode === 'month') state.mode = ui.mode;
+    if (ui.sort) state.sort = ui.sort;
+  } catch (e) {}
+})();
+function saveUi() { lsSet(LS_UI, JSON.stringify({ mode: state.mode, sort: state.sort })); }
+
+// קוד גישה: מקישור ההתקנה (#k=...) או מהזיכרון המקומי
+(function initKey() {
+  var m = location.hash.match(/k=([A-Za-z0-9]+)/);
+  if (m) {
+    lsSet(LS_KEY, m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  state.key = lsGet(LS_KEY);
+})();
+
+// --- תקשורת עם השרת ---
+function api(action) {
+  var timeoutMs = action === 'refresh' ? 90000 : 25000;
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: state.key, action: action }),
+    signal: ctrl.signal
+  }).then(function (r) {
+    if (!r.ok) throw new Error('השרת החזיר שגיאה ' + r.status);
+    return r.json();
+  }).then(function (j) {
+    if (!j || typeof j !== 'object') throw new Error('תשובה ריקה מהשרת');
+    if (!j.ok) throw new Error(j.error || 'שגיאה לא ידועה');
+    if (!Array.isArray(j.budgets) || !Array.isArray(j.transactions)) throw new Error('נתונים חסרים בתשובה');
+    return j;
+  }).catch(function (e) {
+    if (e.name === 'AbortError') throw new Error(action === 'refresh' ? 'הרענון ממאניטור לקח יותר מדי זמן' : 'אין תשובה מהשרת (בדקו חיבור לאינטרנט)');
+    if (e instanceof TypeError) throw new Error('אין חיבור לשרת (בדקו חיבור לאינטרנט)');
+    throw e;
+  }).finally(function () { clearTimeout(timer); });
+}
+
+function load(action) {
+  state.busy = action;
+  state.error = '';
+  render();
+  return api(action).then(function (j) {
+    state.data = j;
+    lsSet(LS_DATA, JSON.stringify(j));
+    if (!state.anchor) state.anchor = Core.todayIL();
+  }).catch(function (e) {
+    if (/קוד גישה/.test(e.message)) { lsSet(LS_KEY, ''); state.key = null; }
+    state.error = e.message;
+  }).finally(function () {
+    state.busy = false;
+    render();
+  });
+}
+
+// --- תצוגה ---
+function syncLabel() {
+  var s = state.data && state.data.lastSync;
+  if (!s) return 'רענון';
+  var d = new Date(s);
+  if (isNaN(d)) return 'רענון';
+  var t = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+  var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
+  return (day === Core.todayIL() ? 'עודכן ' : 'עודכן ' + day.slice(8, 10) + '.' + day.slice(5, 7) + ' ') + t;
+}
+
+var ICON_REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+var ICON_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+var ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+
+function header() {
+  return '<div class="top"><h1>התקציב שלנו</h1>' +
+    '<button class="refresh' + (state.busy ? ' busy' : '') + '" data-act="refresh" aria-label="רענון נתונים ממאניטור">' +
+    ICON_REFRESH + '<span>' + (state.busy === 'refresh' ? 'מרענן ממאניטור…' : state.busy ? 'טוען…' : esc(syncLabel())) + '</span></button></div>';
+}
+
+function keyScreen() {
+  app.innerHTML = '<div class="top"><h1>התקציב שלנו</h1></div>' +
+    '<div class="state"><h2>קוד גישה</h2><p>הקלידו את קוד הגישה המשפחתי (פעם אחת בכל טלפון)</p>' +
+    '<input class="key" id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+    '<button class="btn" data-act="savekey">כניסה</button>' +
+    (state.error ? '<div class="err">' + esc(state.error) + '</div>' : '') + '</div>';
+}
+
+function periodLabel(v) {
+  var today = Core.todayIL();
+  if (v.mode === 'week') {
+    var thisWeek = Core.weekStart(today);
+    var title = v.from === thisWeek ? 'השבוע' : (v.from === Core.addDays(thisWeek, -7) ? 'שבוע שעבר' : 'שבוע');
+    var sub = 'ראשון ' + dm(v.from) + ' – שבת ' + dm(v.to);
+    if (v.isCurrent) sub += ' · יום ' + DAY_NAMES[v.elapsed - 1];
+    return '<b>' + title + '</b><span>' + sub + '</span>';
+  }
+  var p = v.from.split('-');
+  var mt = MONTHS[Number(p[1]) - 1] + ' ' + p[0];
+  var sub2 = v.isCurrent ? 'יום <span class="num">' + v.elapsed + '</span> מתוך <span class="num">' + v.totalDays + '</span>' : 'חודש שהסתיים';
+  return '<b>' + mt + '</b><span>' + sub2 + '</span>';
+}
+
+function canGo(dir) {
+  var today = Core.todayIL();
+  var target = shift(dir);
+  if (dir > 0) return target <= today;
+  // הנתונים מתחילים בתחילת החודש הקודם
+  var earliest = Core.monthStart(Core.addDays(Core.monthStart(today), -1));
+  return (state.mode === 'week' ? Core.addDays(Core.weekStart(target), 6) : Core.monthEnd(target)) >= earliest;
+}
+function shift(dir) {
+  if (state.mode === 'week') return Core.addDays(Core.weekStart(state.anchor), 7 * dir);
+  var d = Core.parse(Core.monthStart(state.anchor));
+  d.setUTCMonth(d.getUTCMonth() + dir);
+  return Core.iso(d);
+}
+
+function bar(cls, pct, pacePct, big) {
+  var w = Math.min(100, Math.max(0, pct));
+  var fill = '<div class="fill ' + cls + '" style="width:' + w + '%"></div>';
+  var pace = pacePct != null ? '<div class="pace" style="right:calc(' + Math.min(100, pacePct) + '% - 1px)"></div>' : '';
+  return '<div class="' + (big ? 'bar' : 'cbar') + '">' + fill + pace + '</div>';
+}
+
+function heroCard(v) {
+  var over = v.remaining < 0;
+  var showPace = v.mode === 'month' && v.isCurrent;
+  var h = '<section class="hero">';
+  h += '<span class="pill lv-' + v.status.level + ' bg-' + v.status.level + '"><i></i>' + v.status.text + '</span>';
+  h += '<div class="big ' + (over ? 'lv-red' : '') + '">' + money(v.remaining) + '</div>';
+  h += '<div class="big-sub">' + (over ? 'חריגה מעבר ל' : 'נשאר ') + (v.mode === 'week' ? (over ? 'תקציב השבוע' : 'להמשך השבוע') : (over ? 'תקציב החודש' : 'לחודש')) + '</div>';
+  h += bar(v.status.level, v.pct, showPace ? v.timePct : null, true);
+  h += '<div class="bar-legend"><span>הוצאנו ' + money(v.spent) + ' (' + pctTxt(v.pct) + ')</span><span>מתוך ' + money(v.budget) + '</span></div>';
+
+  // מבט נוסף
+  var g = '';
+  if (v.mode === 'week') {
+    var m = Core.computeView(state.data, 'month', v.isCurrent ? Core.todayIL() : v.to, Core.todayIL());
+    g += '<div>החודש: <b>' + money(m.spent) + '</b> מתוך ' + money(m.budget) + ' · ' +
+      (m.remaining >= 0 ? 'נשאר ' + money(m.remaining) : '<span class="lv-red">חריגה ' + money(m.remaining) + '</span>') + '</div>';
+  } else {
+    if (v.perWeekLeft != null) g += '<div>אפשר להוציא בערך <b>' + money(v.perWeekLeft) + '</b> לשבוע עד סוף החודש</div>';
+    if (showPace) g += '<div>הקו האנכי מסמן איפה "צריך" להיות לפי הימים שעברו (' + pctTxt(v.timePct) + ')</div>';
+  }
+  if (g) h += '<div class="glance">' + g + '</div>';
+
+  // קטגוריות שדורשות תשומת לב
+  var hot = v.items.filter(function (i) { return i.level !== 'green'; })
+    .sort(function (a, b) { return b.pct - a.pct; }).slice(0, 2);
+  if (hot.length) {
+    h += '<div class="attn">שימו לב: ' + hot.map(function (i) {
+      return '<span class="chip-s lv-' + i.level + ' bg-' + i.level + '">' + esc(i.name) + ' ' + pctTxt(i.pct) + '</span>';
+    }).join('') + '</div>';
+  }
+  return h + '</section>';
+}
+
+function catRow(i, v) {
+  var open = !!state.open[i.code];
+  var pace = v.mode === 'month' && v.isCurrent ? v.timePct : null;
+  var rem = i.remaining >= 0 ? 'נשאר ' + money(i.remaining) : '<span class="lv-red">חריגה ' + money(i.remaining) + '</span>';
+  var h = '<div class="cat' + (open ? ' open' : '') + '">';
+  h += '<button class="cat-head" data-act="toggle" data-code="' + esc(i.code) + '" aria-expanded="' + open + '">';
+  h += '<div class="row1"><span class="cname">' + esc(i.name) + '</span><span class="camt">' + money(i.spent) + ' <small>/ ' + money(i.budget) + '</small></span></div>';
+  h += bar(i.level, i.pct, pace, false);
+  h += '<div class="row2"><span>' + rem + '</span><span class="lv-' + i.level + '">' + pctTxt(i.pct) + '</span></div>';
+  h += '</button><div class="txs">';
+  if (!i.transactions.length) {
+    h += '<div class="empty">אין עסקאות ב' + (v.mode === 'week' ? 'שבוע' : 'חודש') + ' הזה</div>';
+  } else {
+    i.transactions.forEach(function (t) {
+      var credit = t.amt > 0;
+      h += '<div class="tx"><span class="dt">' + dm(t.d) + '</span><span class="ds">' + esc(t.desc) + '</span>' +
+        '<span class="' + (credit ? 'credit' : '') + '">' + (credit ? '<span class="num">+</span>' : '') + money(t.amt) + '</span>' +
+        '<span class="meta">' + (t.acct ? '<span>' + esc(t.acct).replace(/•(\d+)/, '<span class="num">•$1</span>') + '</span>' : '') +
+        (t.orig ? '<span class="tag">מ-' + esc(t.orig) + '</span>' : '') + (credit ? '<span class="tag">זיכוי – קוזז</span>' : '') + '</span></div>';
+    });
+  }
+  return h + '</div></div>';
+}
+
+function render() {
+  if (!state.key) return keyScreen();
+  var html = header();
+
+  if (!state.data) {
+    if (state.error) {
+      html += '<div class="state"><h2>לא הצלחנו לטעון</h2><p>' + esc(state.error) + '</p><button class="btn" data-act="reload">לנסות שוב</button></div>';
+    } else {
+      html += '<div class="state"><h2>טוען נתונים…</h2><div class="skeleton"></div><div class="skeleton" style="width:50%"></div></div>';
+    }
+    app.innerHTML = html;
+    return;
+  }
+
+  if (!state.anchor) state.anchor = Core.todayIL();
+  var v = Core.computeView(state.data, state.mode, state.anchor, Core.todayIL());
+
+  html += '<div class="seg" role="group" aria-label="תקופה">' +
+    '<button data-act="mode" data-mode="week" aria-pressed="' + (state.mode === 'week') + '">שבוע</button>' +
+    '<button data-act="mode" data-mode="month" aria-pressed="' + (state.mode === 'month') + '">חודש</button></div>';
+
+  html += '<div class="period"><button class="nav" data-act="prev" aria-label="תקופה קודמת"' + (canGo(-1) ? '' : ' disabled') + '>' + ICON_PREV + '</button>' +
+    '<div class="lbl">' + periodLabel(v) + '</div>' +
+    '<button class="nav" data-act="next" aria-label="תקופה הבאה"' + (canGo(1) ? '' : ' disabled') + '>' + ICON_NEXT + '</button></div>';
+
+  if (state.error) html += '<div class="err">' + esc(state.error) + ' · מוצגים הנתונים האחרונים שנשמרו</div>';
+
+  html += heroCard(v);
+
+  // מסננים
+  var groups = ['הכל'];
+  state.data.budgets.forEach(function (b) { if (groups.indexOf(b.parent) === -1) groups.push(b.parent); });
+  html += '<div class="filters">' + groups.map(function (g) {
+    return '<button class="chip" data-act="group" data-group="' + esc(g) + '" aria-pressed="' + (state.group === g) + '">' + esc(g) + '</button>';
+  }).join('') + '</div>';
+
+  var items = v.items.filter(function (i) { return state.group === 'הכל' || i.parent === state.group; });
+  items.sort(state.sort === 'amount'
+    ? function (a, b) { return b.spent - a.spent; }
+    : function (a, b) { return b.pct - a.pct; });
+
+  if (state.group !== 'הכל') {
+    var gs = items.reduce(function (s, i) { return s + i.spent; }, 0);
+    var gb = items.reduce(function (s, i) { return s + i.budget; }, 0);
+    html += '<div class="sortrow"><span>' + esc(state.group) + ': ' + money(gs) + ' מתוך ' + money(gb) + '</span>';
+  } else {
+    html += '<div class="sortrow"><span>' + items.length + ' קטגוריות</span>';
+  }
+  html += '<button class="sortbtn" data-act="sort">מיון: ' + (state.sort === 'amount' ? 'לפי סכום' : 'לפי דחיפות') + '</button></div>';
+
+  html += '<div class="list">' + items.map(function (i) { return catRow(i, v); }).join('') + '</div>';
+  html += '<div class="foot">הוצאות משתנות בלבד · זיכויים מקוזזים</div>';
+  app.innerHTML = html;
+}
+
+// --- אירועים ---
+app.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  var act = el.getAttribute('data-act');
+  if (act === 'refresh') { if (!state.busy) load('refresh'); return; }
+  if (act === 'reload') { load('data'); return; }
+  if (act === 'savekey') {
+    var val = (document.getElementById('keyIn').value || '').trim();
+    if (!val) return;
+    state.key = val; lsSet(LS_KEY, val); load('data'); return;
+  }
+  if (act === 'mode') { state.mode = el.getAttribute('data-mode'); state.anchor = Core.todayIL(); state.open = {}; saveUi(); }
+  if (act === 'prev') { state.anchor = shift(-1); state.open = {}; }
+  if (act === 'next') { state.anchor = shift(1); state.open = {}; }
+  if (act === 'group') state.group = el.getAttribute('data-group');
+  if (act === 'sort') { state.sort = state.sort === 'amount' ? 'urgency' : 'amount'; saveUi(); }
+  if (act === 'toggle') { var c = el.getAttribute('data-code'); state.open[c] = !state.open[c]; }
+  render();
+});
+
+// --- התחלה: מציגים מיד את הנתונים השמורים, ומעדכנים ברקע ---
+try {
+  var cached = JSON.parse(lsGet(LS_DATA) || 'null');
+  if (cached && cached.ok && Array.isArray(cached.budgets)) state.data = cached;
+} catch (e) {}
+state.anchor = Core.todayIL();
+render();
+if (state.key) load('data');
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+</script>
+</body>
+</html>
