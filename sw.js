@@ -1,5 +1,5 @@
 // Service Worker: שומר את קבצי האפליקציה לפתיחה מהירה וללא קליטה (הנתונים נשמרים בדפדפן בנפרד)
-const CACHE = 'kb-v1';
+const CACHE = 'kb-v2';
 const SHELL = ['./', 'index.html', 'core.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', (e) => {

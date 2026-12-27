@@ -132,6 +132,11 @@
   input.key { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; font-size: 18px; margin-bottom: 12px; text-align: center; direction: ltr; }
   .skeleton { height: 14px; background: var(--track); border-radius: 8px; margin: 10px auto; width: 70%; animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .5; } }
+  .subs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
+  .subs span { background: #EEF0EA; border-radius: 8px; padding: 3px 8px; font-size: 13px; color: var(--muted); }
+  .subs b { color: var(--ink); font-weight: 500; }
+  .sechead { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); margin: 20px 2px 8px; }
+  .sechead b { color: var(--ink); font-size: 15px; }
   .foot { text-align: center; font-size: 12px; color: var(--faint); margin-top: 18px; }
 </style>
 </head>
@@ -179,7 +184,6 @@ var state = {
   data: null,
   mode: 'week',
   anchor: null,
-  group: 'הכל',
   sort: 'urgency',
   open: {},
   busy: false,
@@ -347,14 +351,27 @@ function heroCard(v) {
 
 function catRow(i, v) {
   var open = !!state.open[i.code];
-  var pace = v.mode === 'month' && v.isCurrent ? v.timePct : null;
-  var rem = i.remaining >= 0 ? 'נשאר ' + money(i.remaining) : '<span class="lv-red">חריגה ' + money(i.remaining) + '</span>';
+  var noBudget = i.budget == null;
+  var pace = v.mode === 'month' && v.isCurrent && i.kind === 'weekly' ? v.timePct : null;
+  var rem = noBudget ? 'אין תקציב לסעיף הזה במאניטור' :
+    (i.remaining >= 0 ? 'נשאר ' + money(i.remaining) : '<span class="lv-red">חריגה ' + money(i.remaining) + '</span>');
   var h = '<div class="cat' + (open ? ' open' : '') + '">';
   h += '<button class="cat-head" data-act="toggle" data-code="' + esc(i.code) + '" aria-expanded="' + open + '">';
-  h += '<div class="row1"><span class="cname">' + esc(i.name) + '</span><span class="camt">' + money(i.spent) + ' <small>/ ' + money(i.budget) + '</small></span></div>';
-  h += bar(i.level, i.pct, pace, false);
-  h += '<div class="row2"><span>' + rem + '</span><span class="lv-' + i.level + '">' + pctTxt(i.pct) + '</span></div>';
+  h += '<div class="row1"><span class="cname">' + esc(i.name) + '</span><span class="camt">' + money(i.spent) +
+    (noBudget ? '' : ' <small>/ ' + money(i.budget) + '</small>') + '</span></div>';
+  if (!noBudget) {
+    h += bar(i.level, i.pct, pace, false);
+    h += '<div class="row2"><span>' + rem + '</span><span class="lv-' + i.level + '">' + pctTxt(i.pct) + '</span></div>';
+  } else {
+    h += '<div class="row2"><span>' + rem + '</span></div>';
+  }
   h += '</button><div class="txs">';
+  // פירוט לפי קטגוריות של מאניטור בתוך הסעיף
+  if (i.subs && i.subs.length > 1) {
+    h += '<div class="subs">' + i.subs.map(function (u) {
+      return '<span>' + esc(u.name) + ' <b>' + money(u.spent) + '</b></span>';
+    }).join('') + '</div>';
+  }
   if (!i.transactions.length) {
     h += '<div class="empty">אין עסקאות ב' + (v.mode === 'week' ? 'שבוע' : 'חודש') + ' הזה</div>';
   } else {
@@ -363,6 +380,7 @@ function catRow(i, v) {
       h += '<div class="tx"><span class="dt">' + dm(t.d) + '</span><span class="ds">' + esc(t.desc) + '</span>' +
         '<span class="' + (credit ? 'credit' : '') + '">' + (credit ? '<span class="num">+</span>' : '') + money(t.amt) + '</span>' +
         '<span class="meta">' + (t.acct ? '<span>' + esc(t.acct).replace(/•(\d+)/, '<span class="num">•$1</span>') + '</span>' : '') +
+        (t.sub && i.subs && i.subs.length > 1 ? '<span class="tag">' + esc(t.sub) + '</span>' : '') +
         (t.orig ? '<span class="tag">מ-' + esc(t.orig) + '</span>' : '') + (credit ? '<span class="tag">זיכוי – קוזז</span>' : '') + '</span></div>';
     });
   }
@@ -398,29 +416,28 @@ function render() {
 
   html += heroCard(v);
 
-  // מסננים
-  var groups = ['הכל'];
-  state.data.budgets.forEach(function (b) { if (groups.indexOf(b.parent) === -1) groups.push(b.parent); });
-  html += '<div class="filters">' + groups.map(function (g) {
-    return '<button class="chip" data-act="group" data-group="' + esc(g) + '" aria-pressed="' + (state.group === g) + '">' + esc(g) + '</button>';
-  }).join('') + '</div>';
-
-  var items = v.items.filter(function (i) { return state.group === 'הכל' || i.parent === state.group; });
-  items.sort(state.sort === 'amount'
+  var items = v.items.slice().sort(state.sort === 'amount'
     ? function (a, b) { return b.spent - a.spent; }
     : function (a, b) { return b.pct - a.pct; });
 
-  if (state.group !== 'הכל') {
-    var gs = items.reduce(function (s, i) { return s + i.spent; }, 0);
-    var gb = items.reduce(function (s, i) { return s + i.budget; }, 0);
-    html += '<div class="sortrow"><span>' + esc(state.group) + ': ' + money(gs) + ' מתוך ' + money(gb) + '</span>';
-  } else {
-    html += '<div class="sortrow"><span>' + items.length + ' קטגוריות</span>';
-  }
+  html += '<div class="sortrow" style="margin-top:16px"><span>' + (v.mode === 'week' ? 'יעד שבועי לכל סעיף' : 'סעיפים שוטפים') + '</span>';
   html += '<button class="sortbtn" data-act="sort">מיון: ' + (state.sort === 'amount' ? 'לפי סכום' : 'לפי דחיפות') + '</button></div>';
-
   html += '<div class="list">' + items.map(function (i) { return catRow(i, v); }).join('') + '</div>';
-  html += '<div class="foot">הוצאות משתנות בלבד · זיכויים מקוזזים</div>';
+
+  // בחודש בלבד: הוצאות קבועות ותנועות שלא שויכו לסעיף
+  if (v.mode === 'month' && v.fixed.length) {
+    html += '<div class="sechead"><b>קבועות – מעקב חודשי</b><span>' + money(v.fixedSpent) + ' מתוך ' + money(v.fixedBudget) + '</span></div>';
+    html += '<div class="list">' + v.fixed.map(function (i) { return catRow(i, v); }).join('') + '</div>';
+  }
+  if (v.mode === 'month' && v.unassigned) {
+    var u = v.unassigned;
+    html += '<div class="sechead"><b>לא משויך לסעיף</b><span>' + money(u.spent) + '</span></div>';
+    html += '<div class="list">' + catRow({ code: u.code, name: 'קטגוריות שאין להן סעיף במאניטור', kind: 'monthly', budget: null, spent: u.spent, subs: [], transactions: u.transactions }, v) + '</div>';
+  }
+
+  html += '<div class="foot">' + (Array.isArray(state.data.sections)
+    ? 'התקציב מגיע ממאניטור · יעד שבועי = תקציב חודשי × 7 ÷ ימי החודש · זיכויים מקוזזים'
+    : 'הוצאות משתנות בלבד · זיכויים מקוזזים') + '</div>';
   app.innerHTML = html;
 }
 
@@ -439,7 +456,6 @@ app.addEventListener('click', function (e) {
   if (act === 'mode') { state.mode = el.getAttribute('data-mode'); state.anchor = Core.todayIL(); state.open = {}; saveUi(); }
   if (act === 'prev') { state.anchor = shift(-1); state.open = {}; }
   if (act === 'next') { state.anchor = shift(1); state.open = {}; }
-  if (act === 'group') state.group = el.getAttribute('data-group');
   if (act === 'sort') { state.sort = state.sort === 'amount' ? 'urgency' : 'amount'; saveUi(); }
   if (act === 'toggle') { var c = el.getAttribute('data-code'); state.open[c] = !state.open[c]; }
   render();
